@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
 
