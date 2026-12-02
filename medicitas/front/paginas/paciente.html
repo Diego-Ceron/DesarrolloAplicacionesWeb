@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Panel del paciente de Medicitas">
   <title>Mi cuenta | Medicitas</title>
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/compartido/base.css">
   <link rel="stylesheet" href="../css/paginas/paciente.css">
 </head>
@@ -13,7 +14,7 @@
     <a class="account-header-brand" href="../index.html">Medicitas</a>
 
     <div class="account-header-user">
-      <span>Paciente</span>
+      <span id="user-role">Paciente</span>
       <button id="theme-button" type="button" aria-label="Cambiar tema">Cambiar tema</button>
       <button id="logout-button" type="button">Cerrar sesión</button>
     </div>
@@ -90,6 +91,7 @@
   </footer>
 
   <script src="../js/compartido/tema.js" defer></script>
+  <script src="../js/compartido/api.js" defer></script>
   <script src="../js/paginas/paciente.js" defer></script>
 </body>
 </html>

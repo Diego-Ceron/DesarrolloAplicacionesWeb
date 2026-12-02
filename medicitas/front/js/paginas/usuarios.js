@@ -1,19 +1,3 @@
-const USERS_KEY = "medicitas-users";
-const SESSION_KEY = "medicitas-session";
-
-const INITIAL_USERS = [
-  { id: 1, name: "Administrador", username: "admin", password: "admin123", role: "admin", doctorId: null, active: true },
-  { id: 2, name: "Recepción", username: "recepcion", password: "recep123", role: "reception", doctorId: null, active: true },
-  { id: 3, name: "Dra. Laura Méndez", username: "dr.mendez", password: "doctor123", role: "doctor", doctorId: 1, active: true },
-  { id: 4, name: "Carlos Ramírez", username: "carlos", password: "paciente123", role: "patient", doctorId: null, active: true },
-];
-
-const doctors = [
-  { id: 1, name: "Laura Méndez Ríos" },
-  { id: 2, name: "Jorge Castillo Peña" },
-  { id: 3, name: "Ana Sofía Herrera" },
-];
-
 const ROLE_NAMES = {
   admin: "Administrador",
   reception: "Recepción",
@@ -21,11 +5,9 @@ const ROLE_NAMES = {
   patient: "Paciente",
 };
 
-const session = JSON.parse(sessionStorage.getItem(SESSION_KEY)) || { role: "admin", username: "admin" };
-
-if (session.role !== "admin") {
-  location.href = "login.html";
-}
+let users = [];
+let doctors = [];
+let session = null;
 
 const form = document.getElementById("user-form");
 const formTitle = document.getElementById("form-title");
@@ -36,12 +18,15 @@ const searchInput = document.getElementById("search-input");
 const roleFilter = document.getElementById("role-filter");
 const tableBody = document.getElementById("users-table-body");
 
-function loadUsers() {
-  return JSON.parse(localStorage.getItem(USERS_KEY)) || INITIAL_USERS;
-}
-
-function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+async function loadUsers() {
+  try {
+    users = await Api.users.list();
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
+  }
+  fillDoctorSelect(form.doctor.value);
+  renderUsers();
 }
 
 function escapeHtml(text) {
@@ -60,30 +45,14 @@ function isValidPassword(password) {
   return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 }
 
-function createTemporaryPassword() {
-  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";
-  const numbers = "23456789";
-  let password = "";
-
-  for (let i = 0; i < 7; i++) {
-    password += letters[Math.floor(Math.random() * letters.length)];
-  }
-
-  for (let i = 0; i < 3; i++) {
-    password += numbers[Math.floor(Math.random() * numbers.length)];
-  }
-
-  return password;
-}
-
 function isLastActiveAdmin(user) {
-  const activeAdmins = loadUsers().filter((item) => item.role === "admin" && item.active);
+  const activeAdmins = users.filter((item) => item.role === "admin" && item.active);
   return user.role === "admin" && user.active && activeAdmins.length === 1;
 }
 
 function fillDoctorSelect(selectedDoctorId) {
   const editingId = Number(form.user_id.value);
-  const usedDoctors = loadUsers()
+  const usedDoctors = users
     .filter((item) => item.role === "doctor" && item.id !== editingId)
     .map((item) => item.doctorId);
 
@@ -106,7 +75,7 @@ function renderUsers() {
   const search = searchInput.value.trim().toLowerCase();
   const role = roleFilter.value;
 
-  const users = loadUsers().filter((user) => {
+  const visible = users.filter((user) => {
     const matchesText = `${user.name} ${user.username}`.toLowerCase().includes(search);
     const matchesRole = role === "" || user.role === role;
     return matchesText && matchesRole;
@@ -114,14 +83,14 @@ function renderUsers() {
 
   tableBody.innerHTML = "";
 
-  if (users.length === 0) {
+  if (visible.length === 0) {
     tableBody.innerHTML = `<tr><td colspan="5">No se encontraron cuentas.</td></tr>`;
     return;
   }
 
-  for (const user of users) {
+  for (const user of visible) {
     let name = escapeHtml(user.name);
-    if (user.username === session.username) {
+    if (user.id === session.user.id) {
       name += " (tú)";
     }
 
@@ -158,7 +127,6 @@ function renderUsers() {
 function validateUser(user, isNew) {
   const namePattern = /^[A-Za-zÁÉÍÓÚÑáéíóúñ. ]{2,}$/;
   const usernamePattern = /^[a-z0-9._-]{3,30}$/;
-  const users = loadUsers();
 
   if (!namePattern.test(user.name)) {
     return "Escribe un nombre válido (solo letras).";
@@ -198,13 +166,13 @@ function validateUser(user, isNew) {
 
 form.role.addEventListener("change", toggleDoctorField);
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const isNew = form.user_id.value === "";
 
   const user = {
-    id: Number(form.user_id.value) || Date.now(),
+    id: Number(form.user_id.value) || 0,
     name: form.full_name.value.trim(),
     username: form.username.value.trim().toLowerCase(),
     role: form.role.value,
@@ -222,28 +190,21 @@ form.addEventListener("submit", (event) => {
     return;
   }
 
-  const users = loadUsers();
-
-  if (isNew) {
-    user.active = true;
-    users.push(user);
-    showMessage(`Cuenta "${user.username}" creada.`, false);
-  } else {
-    const oldUser = users.find((item) => item.id === user.id);
-    oldUser.name = user.name;
-    oldUser.username = user.username;
-    oldUser.role = user.role;
-    oldUser.doctorId = user.doctorId;
-
-    if (user.password !== "") {
-      oldUser.password = user.password;
+  try {
+    if (isNew) {
+      await Api.users.create(user);
+      showMessage(`Cuenta "${user.username}" creada.`, false);
+    } else {
+      await Api.users.update(user.id, user);
+      showMessage("Cuenta actualizada.", false);
     }
-
-    showMessage("Cuenta actualizada.", false);
+  } catch (requestError) {
+    showMessage(requestError.message, true);
+    return;
   }
 
-  saveUsers(users);
   form.reset();
+  loadUsers();
 });
 
 form.addEventListener("reset", () => {
@@ -260,7 +221,7 @@ form.addEventListener("reset", () => {
 });
 
 function editUser(id) {
-  const user = loadUsers().find((item) => item.id === id);
+  const user = users.find((item) => item.id === id);
 
   form.user_id.value = user.id;
   form.full_name.value = user.name;
@@ -277,12 +238,11 @@ function editUser(id) {
   form.full_name.focus();
 }
 
-function changeStatus(id) {
-  const users = loadUsers();
+async function changeStatus(id) {
   const user = users.find((item) => item.id === id);
 
   if (user.active) {
-    if (user.username === session.username) {
+    if (user.id === session.user.id) {
       showMessage("No puedes desactivar tu propia cuenta.", true);
       return;
     }
@@ -297,32 +257,39 @@ function changeStatus(id) {
     }
   }
 
-  user.active = !user.active;
-  saveUsers(users);
-
-  if (user.active) {
-    showMessage("Cuenta activada.", false);
-  } else {
-    showMessage("Cuenta desactivada.", false);
+  try {
+    await Api.users.setActive(id, !user.active);
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
   }
 
-  renderUsers();
+  if (user.active) {
+    showMessage("Cuenta desactivada.", false);
+  } else {
+    showMessage("Cuenta activada.", false);
+  }
+
+  loadUsers();
 }
 
-function resetPassword(id) {
-  const users = loadUsers();
+async function resetPassword(id) {
   const user = users.find((item) => item.id === id);
 
   if (!confirm(`¿Crear una contraseña nueva para "${user.username}"? La anterior dejará de funcionar.`)) {
     return;
   }
 
-  const newPassword = createTemporaryPassword();
-  user.password = newPassword;
-  saveUsers(users);
+  let data;
+  try {
+    data = await Api.users.resetPassword(id);
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
+  }
 
-  document.getElementById("password-title").textContent = `Nueva contraseña para ${user.username}`;
-  document.getElementById("password-value").textContent = newPassword;
+  document.getElementById("password-title").textContent = `Nueva contraseña para ${data.username}`;
+  document.getElementById("password-value").textContent = data.temporaryPassword;
   document.getElementById("password-box").hidden = false;
 }
 
@@ -346,10 +313,17 @@ tableBody.addEventListener("click", (event) => {
 searchInput.addEventListener("input", renderUsers);
 roleFilter.addEventListener("change", renderUsers);
 
-document.getElementById("logout-button").addEventListener("click", () => {
-  sessionStorage.removeItem(SESSION_KEY);
-  location.href = "login.html";
-});
+async function start() {
+  session = await requireSession(["admin"]);
 
-fillDoctorSelect(null);
-renderUsers();
+  try {
+    doctors = await Api.doctors.list();
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+
+  fillDoctorSelect(null);
+  loadUsers();
+}
+
+start();
