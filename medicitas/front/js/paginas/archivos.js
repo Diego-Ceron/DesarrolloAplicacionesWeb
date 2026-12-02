@@ -1,6 +1,5 @@
 const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
-const FILES_KEY = "medicitas-files";
 
 const dropZone = document.getElementById("drop-zone");
 const fileInput = document.getElementById("file-input");
@@ -13,35 +12,24 @@ let pendingFile = null;
 let currentPatientId = null;
 let canModifyFiles = false;
 
-function loadFiles() {
-  return JSON.parse(localStorage.getItem(FILES_KEY)) || [];
+function getFileIcon(type) {
+  if (type === "application/pdf") {
+    return `<b class="patients-file-icon patients-file-icon-pdf">PDF</b>`;
+  }
+  return `<b class="patients-file-icon patients-file-icon-pdf">IMG</b>`;
 }
 
-function saveFiles(files) {
-  localStorage.setItem(FILES_KEY, JSON.stringify(files));
-}
+async function renderFiles() {
+  filesList.innerHTML = "<li>Cargando…</li>";
 
-function getPatientFiles(patientId) {
-  return loadFiles().filter((file) => file.patientId === patientId);
-}
-
-function deletePatientFiles(patientId) {
-  const otherFiles = loadFiles().filter((file) => file.patientId !== patientId);
-  saveFiles(otherFiles);
-}
-
-function getFileHtml(file) {
-  let icon = `<img class="patients-file-icon" src="${file.data}" alt="">`;
-
-  if (file.type === "application/pdf") {
-    icon = `<b class="patients-file-icon patients-file-icon-pdf">PDF</b>`;
+  let files;
+  try {
+    files = await Api.files.list(currentPatientId);
+  } catch (error) {
+    filesList.innerHTML = `<li>${escapeHtml(error.message)}</li>`;
+    return;
   }
 
-  return `${icon}<span>${escapeHtml(file.name)}</span>`;
-}
-
-function renderFiles() {
-  const files = getPatientFiles(currentPatientId);
   filesList.innerHTML = "";
 
   if (files.length === 0) {
@@ -50,13 +38,13 @@ function renderFiles() {
   }
 
   files.forEach((file) => {
-    let buttons = `<button type="button" data-action="download" data-id="${file.id}">Descargar</button>`;
+    let buttons = `<a class="patients-button-link" href="${Api.files.downloadUrl(file.id)}" download>Descargar</a>`;
 
     if (canModifyFiles) {
-      buttons += `<button type="button" class="patients-button-danger" data-action="delete" data-id="${file.id}">Eliminar</button>`;
+      buttons += `<button type="button" class="patients-button-danger" data-action="delete" data-id="${file.id}" data-name="${escapeHtml(file.name)}">Eliminar</button>`;
     }
 
-    filesList.innerHTML += `<li class="patients-file">${getFileHtml(file)} ${buttons}</li>`;
+    filesList.innerHTML += `<li class="patients-file">${getFileIcon(file.type)}<span>${escapeHtml(file.name)}</span> ${buttons}</li>`;
   });
 }
 
@@ -74,7 +62,6 @@ function openFiles(patient, canModify) {
   document.getElementById("files-patient-name").textContent = `${patient.firstName} ${patient.lastName}`;
   document.getElementById("files-hint").hidden = true;
   document.getElementById("files-panel").hidden = false;
-
   document.getElementById("upload-section").hidden = !canModify;
 
   fileError.textContent = "";
@@ -83,6 +70,7 @@ function openFiles(patient, canModify) {
 }
 
 function closeFiles() {
+  currentPatientId = null;
   document.getElementById("files-hint").hidden = false;
   document.getElementById("files-panel").hidden = true;
 }
@@ -105,13 +93,14 @@ function chooseFile(file) {
   const reader = new FileReader();
 
   reader.addEventListener("load", () => {
-    pendingFile = {
-      name: file.name,
-      type: file.type,
-      data: reader.result,
-    };
+    pendingFile = file;
 
-    filePreview.innerHTML = `<div class="patients-file">${getFileHtml(pendingFile)}</div>`;
+    let preview = getFileIcon(file.type);
+    if (file.type !== "application/pdf") {
+      preview = `<img class="patients-file-icon" src="${reader.result}" alt="">`;
+    }
+
+    filePreview.innerHTML = `<div class="patients-file">${preview}<span>${escapeHtml(file.name)}</span></div>`;
     uploadButton.disabled = false;
   });
 
@@ -142,49 +131,38 @@ dropZone.addEventListener("drop", (event) => {
   }
 });
 
-uploadButton.addEventListener("click", () => {
-  const files = loadFiles();
-
-  files.push({
-    id: Date.now(),
-    patientId: currentPatientId,
-    name: pendingFile.name,
-    type: pendingFile.type,
-    data: pendingFile.data,
-  });
+uploadButton.addEventListener("click", async () => {
+  uploadButton.disabled = true;
 
   try {
-    saveFiles(files);
+    await Api.files.upload(currentPatientId, pendingFile);
   } catch (error) {
-    fileError.textContent = "No hay espacio en el navegador. Sube un archivo más pequeño.";
+    fileError.textContent = error.message;
+    uploadButton.disabled = false;
     return;
   }
 
   clearPreview();
   renderFiles();
-  renderPatients();
+  loadPatients();
 });
 
-filesList.addEventListener("click", (event) => {
-  const action = event.target.dataset.action;
-  const id = Number(event.target.dataset.id);
-  const file = loadFiles().find((item) => item.id === id);
-
-  if (action === "download") {
-    const link = document.createElement("a");
-    link.href = file.data;
-    link.download = file.name;
-    link.click();
+filesList.addEventListener("click", async (event) => {
+  if (event.target.dataset.action !== "delete") {
+    return;
   }
 
-  if (action === "delete") {
-    if (!confirm(`¿Eliminar el archivo "${file.name}"?`)) {
-      return;
-    }
-
-    const otherFiles = loadFiles().filter((item) => item.id !== id);
-    saveFiles(otherFiles);
-    renderFiles();
-    renderPatients();
+  if (!confirm(`¿Eliminar el archivo "${event.target.dataset.name}"?`)) {
+    return;
   }
+
+  try {
+    await Api.files.remove(Number(event.target.dataset.id));
+  } catch (error) {
+    fileError.textContent = error.message;
+    return;
+  }
+
+  renderFiles();
+  loadPatients();
 });
