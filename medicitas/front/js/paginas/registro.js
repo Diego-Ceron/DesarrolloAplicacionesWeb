@@ -28,18 +28,42 @@ function validatePasswordConfirmation() {
   return passwordsMatch;
 }
 
+function showMessage(text) {
+  registerMessage.hidden = false;
+  registerMessage.textContent = text;
+}
+
 birthDate.addEventListener("change", validateBirthDate);
 password.addEventListener("input", validatePasswordConfirmation);
 passwordConfirmation.addEventListener("input", validatePasswordConfirmation);
 
-registerForm.addEventListener("submit", (event) => {
+registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
   const validBirthDate = validateBirthDate();
   const validPassword = validatePasswordConfirmation();
 
   if (!validBirthDate || !validPassword || !registerForm.checkValidity()) {
-    event.preventDefault();
     registerForm.reportValidity();
-    registerMessage.hidden = false;
-    registerMessage.textContent = "Revisa los datos ingresados.";
+    showMessage("Revisa los datos ingresados.");
+    return;
+  }
+
+  const button = registerForm.querySelector("button[type=submit]");
+  button.disabled = true;
+
+  try {
+    const data = await Api.register({
+      fullName: registerForm.full_name.value.trim(),
+      email: registerForm.email.value.trim(),
+      phone: registerForm.phone.value.replace(/\D/g, ""),
+      birthDate: birthDate.value,
+      password: password.value,
+      passwordConfirmation: passwordConfirmation.value,
+    });
+    location.href = data.panel;
+  } catch (error) {
+    showMessage(error.message);
+    button.disabled = false;
   }
 });

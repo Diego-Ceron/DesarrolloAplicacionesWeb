@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Iniciar sesión | Medicitas</title>
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/compartido/base.css">
   <link rel="stylesheet" href="../css/paginas/login.css">
 </head>
@@ -15,16 +16,23 @@
         <p>Accede a tu cuenta de Medicitas</p>
       </header>
 
+      <p id="login-message" class="login-message" role="alert" hidden></p>
+
       <form class="login-form" action="#" method="post">
         <div class="login-field">
-          <label for="email">Correo electrónico</label>
-          <input type="email" id="email" name="email" autocomplete="email" required>
+          <label for="login">Usuario o correo electrónico</label>
+          <input type="text" id="login" name="login" autocomplete="username" required>
         </div>
 
         <div class="login-field">
           <label for="password">Contraseña</label>
           <input type="password" id="password" name="password" autocomplete="current-password" required>
         </div>
+
+        <label class="login-remember">
+          <input type="checkbox" id="remember" name="remember">
+          Recordar mi usuario
+        </label>
 
         <button type="submit">Ingresar</button>
       </form>
@@ -33,8 +41,11 @@
         ¿No tienes una cuenta?
         <a href="registro.html">Créala aquí</a>
       </p>
-
     </section>
   </main>
+
+  <script src="../js/compartido/tema.js" defer></script>
+  <script src="../js/compartido/api.js" defer></script>
+  <script src="../js/paginas/login.js" defer></script>
 </body>
 </html>

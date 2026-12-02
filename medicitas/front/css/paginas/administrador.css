@@ -209,3 +209,31 @@
     grid-template-columns: 1fr;
   }
 }
+
+.admin-summary {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.admin-last-access {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.admin-message {
+  padding: 0.75rem;
+  border-left: 0.3rem solid #c62828;
+  background-color: rgb(198 40 40 / 10%);
+}
+
+.admin-warnings {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.admin-warnings li {
+  margin-bottom: 0.4rem;
+}
+
+[hidden] {
+  display: none !important;
+}
