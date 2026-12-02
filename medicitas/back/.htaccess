@@ -1,0 +1,11 @@
+# No mostrar la lista de archivos de las carpetas
+Options -Indexes
+
+# Codificación de las respuestas
+AddDefaultCharset UTF-8
+
+# Límite de subida de archivos (un poco más de 2 MB por el formulario)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 3M
+  php_value post_max_size 4M
+</IfModule>
