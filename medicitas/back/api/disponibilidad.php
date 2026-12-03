@@ -1,12 +1,11 @@
 <?php
-// API de disponibilidad (Integrante 4)
-//   GET /api/disponibilidad.php?doctorId=1 -> horario semanal (7 días, 0 = lunes)
-//   PUT /api/disponibilidad.php?doctorId=1 -> guardar { "schedule": [ { "works", "start", "end" } x 7 ] }
-//   El doctor solo puede cambiar su propio horario; el administrador, el de cualquiera.
+// API del horario semanal de cada doctor (tabla availability)
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
 
+// nombres de los días, en el mismo orden que la columna day (0 = lunes)
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 $user = require_login();
@@ -79,7 +78,6 @@ function save_schedule($doctorId)
         }
     }
 
-    // Se guardan los 7 días juntos: si uno falla, no se guarda ninguno
     $conn = get_connection();
     mysqli_begin_transaction($conn);
     try {
@@ -104,7 +102,6 @@ function save_schedule($doctorId)
     ]);
 }
 
-// Cuántas citas pendientes quedaron fuera del nuevo horario (para avisar)
 function count_appointments_outside($doctorId)
 {
     return (int) fetch_one(

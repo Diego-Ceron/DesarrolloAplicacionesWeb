@@ -1,15 +1,12 @@
 <?php
-// API de sesión
-//   POST   /api/sesion.php  -> iniciar sesión  { "login": "...", "password": "...", "remember": true }
-//   GET    /api/sesion.php  -> quién inició sesión ({ "user": null } si nadie)
-//   DELETE /api/sesion.php  -> cerrar sesión
+// API de autenticación
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
 
-// Cookies (no son httponly porque JavaScript las lee para mostrarlas en pantalla)
-const REMEMBER_COOKIE = 'medicitas_usuario';       // "Recordar mi usuario" (30 días)
-const LAST_ACCESS_COOKIE = 'medicitas_ultimo_acceso'; // fecha del último inicio de sesión (1 año)
+const REMEMBER_COOKIE = 'medicitas_usuario';
+const LAST_ACCESS_COOKIE = 'medicitas_ultimo_acceso';
 const DAY_SECONDS = 86400;
 
 const PANELS = [
@@ -37,10 +34,8 @@ function save_cookie($name, $value, $days)
     ]);
 }
 
-// Guarda las cookies después de iniciar sesión
 function save_login_cookies($login, $remember)
 {
-    // Fecha del acceso anterior (la que había en la cookie antes de este inicio de sesión)
     $previous = $_COOKIE[LAST_ACCESS_COOKIE] ?? null;
     $_SESSION['last_access'] = $previous !== null && strtotime($previous) !== false ? $previous : null;
 
@@ -49,13 +44,12 @@ function save_login_cookies($login, $remember)
     if ($remember) {
         save_cookie(REMEMBER_COOKIE, $login, 30);
     } else {
-        save_cookie(REMEMBER_COOKIE, '', 0); // borrar la cookie
+        save_cookie(REMEMBER_COOKIE, '', 0);
     }
 }
 
 switch (get_method()) {
     case 'GET':
-        // Responde 200 aunque no haya sesión, para que el login pueda preguntar sin generar errores
         $user = current_user();
         send_json($user === null ? ['user' => null] : session_response($user));
         break;
@@ -73,9 +67,9 @@ switch (get_method()) {
         send_error('Método no permitido.', 405);
 }
 
+// password_verify + bloqueo con 429 si se pasa de intentos
 function login()
 {
-    // Protección contra fuerza bruta: después de varios intentos se bloquea un momento
     $lockedUntil = $_SESSION['login_locked_until'] ?? 0;
     if ($lockedUntil > time()) {
         send_error('Demasiados intentos. Espera ' . ($lockedUntil - time()) . ' segundos.', 429);
@@ -89,7 +83,6 @@ function login()
         send_error('Escribe tu usuario o correo y tu contraseña.', 400);
     }
 
-    // Se puede entrar con el usuario o con el correo del paciente
     $user = fetch_one(
         'SELECT u.* FROM users u
          LEFT JOIN patients p ON p.id = u.patient_id
@@ -119,6 +112,7 @@ function clean_login($value)
     return trim((string) $value);
 }
 
+// suma un intento fallido en la sesión y, al llegar al máximo, guarda la hora de bloqueo
 function register_failed_attempt()
 {
     $_SESSION['login_attempts'] = ($_SESSION['login_attempts'] ?? 0) + 1;

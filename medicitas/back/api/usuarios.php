@@ -1,4 +1,6 @@
 <?php
+// API para administrar las cuentas de usuario (solo admin)
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
@@ -28,6 +30,7 @@ switch (get_method()) {
         send_error('Método no permitido', 405);
 }
 
+// convierte una fila de la tabla users al formato JSON (nunca incluye la contraseña)
 function to_json($row)
 {
     return [
@@ -169,6 +172,7 @@ function update_user($admin, $id)
     send_json(to_json(find_user($id)));
 }
 
+// no deja desactivarte a ti mismo ni al último admin
 function change_status($admin, $user, $active)
 {
     if (!$active && (int) $user['id'] === $admin['id']) {
@@ -182,6 +186,7 @@ function change_status($admin, $user, $active)
     send_json(to_json(find_user((int) $user['id'])));
 }
 
+// contraseña temporal sin letras confusas como O/0 o l/1
 function reset_password($id)
 {
     $user = find_user($id);

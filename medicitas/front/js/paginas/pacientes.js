@@ -20,6 +20,7 @@ function getFullName(patient) {
   return `${patient.firstName} ${patient.lastName}`;
 }
 
+// escapa el texto antes de meterlo con innerHTML (evita XSS)
 function escapeHtml(text) {
   const element = document.createElement("div");
   element.textContent = text;
@@ -214,6 +215,7 @@ async function deletePatient(id) {
   loadPatients();
 }
 
+// ficha para imprimir (el @media print oculta lo demás)
 async function printPatientSheet(id) {
   const patient = patients.find((item) => item.id === id);
 
@@ -266,6 +268,7 @@ async function printPatientSheet(id) {
   window.print();
 }
 
+// un solo listener para los botones de todas las filas
 tableBody.addEventListener("click", (event) => {
   const action = event.target.dataset.action;
   const id = Number(event.target.dataset.id);
@@ -293,7 +296,12 @@ async function start() {
   }
 
   searchInput.value = localStorage.getItem("medicitas-patients-search") || "";
-  loadPatients();
+  await loadPatients();
+
+  const linkedId = Number(new URLSearchParams(location.search).get("id"));
+  if (linkedId) {
+    selectPatient(linkedId);
+  }
 }
 
 start();

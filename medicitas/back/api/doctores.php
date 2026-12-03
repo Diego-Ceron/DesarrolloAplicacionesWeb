@@ -1,10 +1,6 @@
 <?php
-// API de doctores (Integrante 4)
-//   GET    /api/doctores.php              -> lista (acepta ?q= y ?specialtyId=)
-//   GET    /api/doctores.php?id=1         -> un doctor
-//   POST   /api/doctores.php              -> crear    (admin)
-//   PUT    /api/doctores.php?id=1         -> editar   (admin)
-//   DELETE /api/doctores.php?id=1         -> eliminar (admin, solo si no tiene citas)
+// API de doctores (CRUD). specialty_id los liga con especialidades
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
@@ -117,7 +113,6 @@ function save_doctor($id)
         send_json(to_json(find_doctor($id)));
     }
 
-    // Al crear un doctor también se crea su horario (lunes a viernes de 9 a 14)
     $conn = get_connection();
     mysqli_begin_transaction($conn);
     try {
@@ -145,6 +140,7 @@ function save_doctor($id)
     send_json(to_json(find_doctor($newId)), 201);
 }
 
+// no se borra si tiene citas; su horario se va en cascada
 function delete_doctor($id)
 {
     $doctor = find_doctor($id);
@@ -158,6 +154,6 @@ function delete_doctor($id)
         send_error("No se puede eliminar a {$doctor['name']}: tiene citas en el historial.", 409);
     }
 
-    execute('DELETE FROM doctors WHERE id = ?', 'i', [$id]); // su horario se borra en cascada
+    execute('DELETE FROM doctors WHERE id = ?', 'i', [$id]);
     send_no_content();
 }

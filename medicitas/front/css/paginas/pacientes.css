@@ -241,6 +241,7 @@ td button {
 
 @media print {
   body > *,
+  .patients-header,
   .patients-content > * {
     display: none;
   }

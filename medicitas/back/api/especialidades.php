@@ -1,9 +1,6 @@
 <?php
-// API de especialidades (Integrante 4)
-//   GET    /api/especialidades.php        -> lista (cualquier usuario con sesión)
-//   POST   /api/especialidades.php        -> crear    (admin)
-//   PUT    /api/especialidades.php?id=1   -> editar   (admin)
-//   DELETE /api/especialidades.php?id=1   -> eliminar (admin, solo si no tiene doctores)
+// API del catálogo de especialidades (CRUD), solo para el administrador
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
@@ -86,6 +83,7 @@ function save_specialty($id)
     send_json(to_json(find_specialty($id)));
 }
 
+// no se borra si tiene doctores (la FK también lo impide)
 function delete_specialty($id)
 {
     $specialty = find_specialty($id);

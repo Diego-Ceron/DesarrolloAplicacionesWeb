@@ -1,35 +1,3 @@
-const SPECIALTIES_KEY = "medicitas-specialties";
-const DOCTORS_KEY = "medicitas-doctors";
-const APPOINTMENTS_KEY = "medicitas-appointments";
-const SESSION_KEY = "medicitas-session";
-
-const INITIAL_SPECIALTIES = [
-  { id: 1, name: "Medicina general", description: "Consulta y seguimiento de padecimientos comunes." },
-  { id: 2, name: "Pediatría", description: "Atención médica de bebés, niños y adolescentes." },
-  { id: 3, name: "Cardiología", description: "Diagnóstico y tratamiento del corazón." },
-  { id: 4, name: "Dermatología", description: "Cuidado de la piel, el cabello y las uñas." },
-];
-
-const INITIAL_DOCTORS = [
-  { id: 1, name: "Laura Méndez Ríos", license: "7845123", specialtyId: 1, phone: "5512345678" },
-  { id: 2, name: "Jorge Castillo Peña", license: "8523641", specialtyId: 2, phone: "5523456789" },
-  { id: 3, name: "Ana Sofía Herrera", license: "9632587", specialtyId: 3, phone: "5534567890" },
-  { id: 4, name: "Ricardo Pacheco Díaz", license: "7412589", specialtyId: 3, phone: "5545678901" },
-];
-
-const INITIAL_APPOINTMENTS = [
-  { id: 1, patientId: 1, doctorId: 1, doctor: "Dra. Laura Méndez", date: "2026-11-10 09:00", reason: "Revisión general", status: "attended" },
-  { id: 2, patientId: 1, doctorId: 1, doctor: "Dra. Laura Méndez", date: "2026-11-20 10:00", reason: "Resultados", status: "pending" },
-  { id: 3, patientId: 1, doctorId: 2, doctor: "Dr. Jorge Castillo", date: "2026-11-28 12:00", reason: "Dolor de espalda", status: "pending" },
-  { id: 4, patientId: 3, doctorId: 2, doctor: "Dr. Jorge Castillo", date: "2026-11-25 12:00", reason: "Presión alta", status: "pending" },
-];
-
-const session = JSON.parse(sessionStorage.getItem(SESSION_KEY)) || { role: "admin" };
-
-if (session.role !== "admin") {
-  location.href = "login.html";
-}
-
 const form = document.getElementById("doctor-form");
 const formTitle = document.getElementById("form-title");
 const message = document.getElementById("doctors-message");
@@ -37,14 +5,20 @@ const searchInput = document.getElementById("search-input");
 const specialtyFilter = document.getElementById("specialty-filter");
 const tableBody = document.getElementById("doctors-table-body");
 
-function loadList(key, initialList) {
-  return JSON.parse(localStorage.getItem(key)) || initialList;
+let doctors = [];
+let specialties = [];
+
+async function loadDoctors() {
+  try {
+    doctors = await Api.doctors.list();
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
+  }
+  renderDoctors();
 }
 
-function saveList(key, list) {
-  localStorage.setItem(key, JSON.stringify(list));
-}
-
+// escapa el texto antes de meterlo con innerHTML (evita XSS)
 function escapeHtml(text) {
   const element = document.createElement("div");
   element.textContent = text;
@@ -57,19 +31,7 @@ function showMessage(text, isError) {
   message.hidden = false;
 }
 
-function getSpecialty(id) {
-  return loadList(SPECIALTIES_KEY, INITIAL_SPECIALTIES).find((item) => item.id === id);
-}
-
-function countPendingAppointments(doctorId) {
-  return loadList(APPOINTMENTS_KEY, INITIAL_APPOINTMENTS).filter((item) => {
-    return item.doctorId === doctorId && item.status === "pending";
-  }).length;
-}
-
 function fillSpecialtySelects() {
-  const specialties = loadList(SPECIALTIES_KEY, INITIAL_SPECIALTIES);
-
   form.specialty.innerHTML = `<option value="">Selecciona una especialidad</option>`;
   specialtyFilter.innerHTML = `<option value="">Todas</option>`;
 
@@ -84,7 +46,7 @@ function renderDoctors() {
   const search = searchInput.value.trim().toLowerCase();
   const specialtyId = Number(specialtyFilter.value);
 
-  const doctors = loadList(DOCTORS_KEY, INITIAL_DOCTORS).filter((doctor) => {
+  const visible = doctors.filter((doctor) => {
     const matchesText = `${doctor.name} ${doctor.license}`.toLowerCase().includes(search);
     const matchesSpecialty = !specialtyId || doctor.specialtyId === specialtyId;
     return matchesText && matchesSpecialty;
@@ -92,18 +54,13 @@ function renderDoctors() {
 
   tableBody.innerHTML = "";
 
-  if (doctors.length === 0) {
+  if (visible.length === 0) {
     tableBody.innerHTML = `<tr><td colspan="6">No se encontraron doctores.</td></tr>`;
     return;
   }
 
-  for (const doctor of doctors) {
-    const specialty = getSpecialty(doctor.specialtyId);
-    let specialtyName = "Sin especialidad";
-
-    if (specialty) {
-      specialtyName = specialty.name;
-    }
+  for (const doctor of visible) {
+    const specialtyName = doctor.specialtyName || "Sin especialidad";
 
     tableBody.innerHTML += `
       <tr>
@@ -111,7 +68,7 @@ function renderDoctors() {
         <td data-label="Cédula">${escapeHtml(doctor.license)}</td>
         <td data-label="Especialidad"><span class="doctors-badge color-${doctor.specialtyId % 5}">${escapeHtml(specialtyName)}</span></td>
         <td data-label="Teléfono">${escapeHtml(doctor.phone)}</td>
-        <td data-label="Citas pendientes">${countPendingAppointments(doctor.id)}</td>
+        <td data-label="Citas pendientes">${doctor.pendingCount}</td>
         <td>
           <button type="button" data-action="edit" data-id="${doctor.id}">Editar</button>
           <button type="button" class="doctors-button-danger" data-action="delete" data-id="${doctor.id}">Eliminar</button>
@@ -133,7 +90,6 @@ function validateDoctor(doctor) {
     return "La cédula debe tener 7 u 8 dígitos.";
   }
 
-  const doctors = loadList(DOCTORS_KEY, INITIAL_DOCTORS);
   const licenseExists = doctors.some((item) => item.license === doctor.license && item.id !== doctor.id);
   if (licenseExists) {
     return "Ya existe un doctor con esa cédula.";
@@ -150,13 +106,13 @@ function validateDoctor(doctor) {
   return "";
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const isNew = form.doctor_id.value === "";
 
   const doctor = {
-    id: Number(form.doctor_id.value) || Date.now(),
+    id: Number(form.doctor_id.value) || 0,
     name: form.doctor_name.value.trim(),
     license: form.license.value.trim(),
     specialtyId: Number(form.specialty.value),
@@ -169,23 +125,26 @@ form.addEventListener("submit", (event) => {
     return;
   }
 
-  const doctors = loadList(DOCTORS_KEY, INITIAL_DOCTORS).filter((item) => item.id !== doctor.id);
-  doctors.push(doctor);
-  saveList(DOCTORS_KEY, doctors);
-
-  if (isNew) {
-    showMessage("Doctor registrado.", false);
-  } else {
-    showMessage("Doctor actualizado.", false);
+  try {
+    if (isNew) {
+      await Api.doctors.create(doctor);
+      showMessage("Doctor registrado.", false);
+    } else {
+      await Api.doctors.update(doctor.id, doctor);
+      showMessage("Doctor actualizado.", false);
+    }
+  } catch (requestError) {
+    showMessage(requestError.message, true);
+    return;
   }
 
   form.reset();
+  loadDoctors();
 });
 
 form.addEventListener("reset", () => {
   form.doctor_id.value = "";
   formTitle.textContent = "Nuevo doctor";
-  setTimeout(renderDoctors);
 });
 
 form.license.addEventListener("input", () => {
@@ -197,7 +156,7 @@ form.phone.addEventListener("input", () => {
 });
 
 function editDoctor(id) {
-  const doctor = loadList(DOCTORS_KEY, INITIAL_DOCTORS).find((item) => item.id === id);
+  const doctor = doctors.find((item) => item.id === id);
 
   form.doctor_id.value = doctor.id;
   form.doctor_name.value = doctor.name;
@@ -208,12 +167,11 @@ function editDoctor(id) {
   form.doctor_name.focus();
 }
 
-function deleteDoctor(id) {
-  const doctor = loadList(DOCTORS_KEY, INITIAL_DOCTORS).find((item) => item.id === id);
-  const pending = countPendingAppointments(id);
+async function deleteDoctor(id) {
+  const doctor = doctors.find((item) => item.id === id);
 
-  if (pending > 0) {
-    showMessage(`No se puede eliminar a ${doctor.name}: tiene ${pending} cita(s) pendiente(s).`, true);
+  if (doctor.pendingCount > 0) {
+    showMessage(`No se puede eliminar a ${doctor.name}: tiene ${doctor.pendingCount} cita(s) pendiente(s).`, true);
     return;
   }
 
@@ -221,10 +179,16 @@ function deleteDoctor(id) {
     return;
   }
 
-  const otherDoctors = loadList(DOCTORS_KEY, INITIAL_DOCTORS).filter((item) => item.id !== id);
-  saveList(DOCTORS_KEY, otherDoctors);
+  try {
+    await Api.doctors.remove(id);
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
+  }
+
   form.reset();
   showMessage("Doctor eliminado.", false);
+  loadDoctors();
 }
 
 tableBody.addEventListener("click", (event) => {
@@ -245,10 +209,17 @@ document.getElementById("print-button").addEventListener("click", () => {
   window.print();
 });
 
-document.getElementById("logout-button").addEventListener("click", () => {
-  sessionStorage.removeItem(SESSION_KEY);
-  location.href = "login.html";
-});
+async function start() {
+  await requireSession(["admin"]);
 
-fillSpecialtySelects();
-renderDoctors();
+  try {
+    specialties = await Api.specialties.list();
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+
+  fillSpecialtySelects();
+  loadDoctors();
+}
+
+start();

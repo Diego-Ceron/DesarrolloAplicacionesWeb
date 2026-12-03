@@ -113,6 +113,7 @@ fileInput.addEventListener("change", () => {
   }
 });
 
+// drag & drop: sin preventDefault el navegador abre el archivo
 dropZone.addEventListener("dragover", (event) => {
   event.preventDefault();
   dropZone.classList.add("is-dragging");

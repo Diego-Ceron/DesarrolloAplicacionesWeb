@@ -1,6 +1,22 @@
 # DesarrolloAplicacionesWeb
 Repositorio del proyecto para la materia de Desarrollo de aplicaciones web
 
+## Instalación (XAMPP)
+
+1. Encender Apache y MySQL.
+2. Copiar la carpeta `medicitas` dentro de `C:\xampp\htdocs\`.
+3. En `http://localhost/phpmyadmin`, pestaña SQL, ejecutar `back/sql/medicitas.sql`.
+4. Abrir `http://localhost/medicitas/front/paginas/login.html`.
+
+## Usuarios de prueba
+
+| Rol | Usuario | Contraseña |
+|-----|---------|------------|
+| Administrador | admin | admin123 |
+| Recepción | recepcion | recep123 |
+| Doctor | dr.mendez | doctor123 |
+| Paciente | carlos@correo.com | paciente123 |
+
 ## Ramas
 
 - `main` contiene las versiones estables del proyecto.

@@ -1,7 +1,6 @@
 <?php
-// API de registro de pacientes
-//   POST /api/registro.php -> crea la cuenta de un paciente nuevo
-//   { "fullName", "email", "phone", "birthDate", "password", "passwordConfirmation" }
+// API para que un paciente nuevo cree su cuenta
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
@@ -18,7 +17,6 @@ $birthDate = (string) ($data['birthDate'] ?? '');
 $password = (string) ($data['password'] ?? '');
 $confirmation = (string) ($data['passwordConfirmation'] ?? '');
 
-// El nombre completo se separa en nombre(s) y apellidos (primera palabra = nombre)
 $parts = explode(' ', $fullName, 2);
 $firstName = $parts[0] ?? '';
 $lastName = $parts[1] ?? '';
@@ -47,10 +45,11 @@ if ($password !== $confirmation) {
 stop_if_errors($errors);
 
 $conn = get_connection();
+
+// transacción: el paciente y su usuario se guardan juntos
 mysqli_begin_transaction($conn);
 
 try {
-    // Si recepción ya lo había registrado, se usa ese expediente
     $patient = fetch_one('SELECT id FROM patients WHERE email = ?', 's', [$email]);
 
     if ($patient !== null) {
@@ -90,6 +89,5 @@ try {
     throw $error;
 }
 
-// Al registrarse queda con la sesión iniciada
 login_user(fetch_one('SELECT * FROM users WHERE id = ?', 'i', [$userId]));
 send_json(['user' => current_user(), 'panel' => 'paciente.html'], 201);

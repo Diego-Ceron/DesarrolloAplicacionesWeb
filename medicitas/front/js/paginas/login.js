@@ -29,7 +29,6 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-// Cookie "Recordar mi usuario"
 const rememberedUser = getCookie("medicitas_usuario");
 if (rememberedUser) {
   form.login.value = rememberedUser;
@@ -37,13 +36,8 @@ if (rememberedUser) {
   form.password.focus();
 }
 
-// Si ya hay sesión, se manda directo a su panel
 Api.session.current().then((data) => {
   if (data.user) {
     location.href = data.panel;
   }
 });
-
-if (location.search.includes("registro=ok")) {
-  showMessage("Cuenta creada. Ya puedes iniciar sesión.", true);
-}

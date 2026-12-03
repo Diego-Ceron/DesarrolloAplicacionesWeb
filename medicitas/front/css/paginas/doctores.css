@@ -1,3 +1,4 @@
+/* para que hidden sí oculte aunque el elemento tenga display */
 [hidden] {
   display: none !important;
 }

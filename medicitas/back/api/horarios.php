@@ -1,9 +1,6 @@
 <?php
-// API de horarios (Integrante 2)
-//   GET /api/horarios.php?doctorId=1&date=2026-12-01
-//   -> { "doctorId": 1, "date": "2026-12-01", "slots": [ { "time": "09:00", "free": true }, ... ] }
-//   Las horas salen del horario semanal del doctor (bloques de 30 minutos).
-//   "free" es false si la hora está ocupada o si ya pasó.
+// API que devuelve las horas de un doctor en una fecha
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
@@ -30,6 +27,7 @@ if (fetch_one('SELECT id FROM doctors WHERE id = ?', 'i', [$doctorId]) === null)
     send_error('Doctor no encontrado.', 404);
 }
 
+// se combinan las horas del horario semanal con las ocupadas (procedimiento almacenado)
 $busy = get_busy_times($doctorId, $date);
 $slots = [];
 

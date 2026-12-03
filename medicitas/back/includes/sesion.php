@@ -1,23 +1,36 @@
 <?php
-// Manejo de la sesión y de los permisos por rol.
 require_once __DIR__ . '/respuesta.php';
+require_once __DIR__ . '/conexion.php';
 
+// cookie de sesión con HttpOnly y SameSite
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
-    'httponly' => true,   // JavaScript no puede leer la cookie de sesión
-    'samesite' => 'Lax',  // ayuda contra peticiones desde otros sitios
+    'httponly' => true,
+    'samesite' => 'Lax',
 ]);
 session_start();
 
 function current_user()
 {
+    static $checked = false;
+
+    // si el admin desactiva o borra la cuenta, la sesión que ya estaba abierta deja de servir
+    if (!$checked && isset($_SESSION['user'])) {
+        $checked = true;
+
+        if (fetch_one('SELECT id FROM users WHERE id = ? AND active = 1', 'i', [$_SESSION['user']['id']]) === null) {
+            unset($_SESSION['user']);
+        }
+    }
+
     return $_SESSION['user'] ?? null;
 }
 
+// guarda al usuario en la sesión (con id nuevo contra session fixation)
 function login_user($user)
 {
-    session_regenerate_id(true); // nuevo identificador para evitar robo de sesión
+    session_regenerate_id(true);
 
     $_SESSION['user'] = [
         'id' => (int) $user['id'],
@@ -36,7 +49,6 @@ function logout_user()
     setcookie(session_name(), '', time() - 3600, '/');
 }
 
-// Detiene la petición con 401 si no hay sesión
 function require_login()
 {
     $user = current_user();
@@ -48,7 +60,6 @@ function require_login()
     return $user;
 }
 
-// Detiene la petición con 403 si el rol no está permitido
 function require_role($roles)
 {
     $user = require_login();

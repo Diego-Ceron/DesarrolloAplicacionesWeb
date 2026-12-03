@@ -6,6 +6,7 @@ const STATUS_NAMES = {
   cancelled: "Cancelada",
 };
 
+// escapa el texto antes de meterlo con innerHTML (evita XSS)
 function escapeHtml(text) {
   const element = document.createElement("div");
   element.textContent = text;
@@ -64,7 +65,6 @@ function showAppointments(appointments) {
 async function start() {
   const session = await requireSession(["admin"]);
 
-  // Cookie de último acceso
   if (session.lastAccess) {
     const lastAccess = document.getElementById("last-access");
     lastAccess.textContent = "Tu último acceso fue el " + formatDateTime(session.lastAccess) + ".";

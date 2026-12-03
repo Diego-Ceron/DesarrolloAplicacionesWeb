@@ -1,11 +1,11 @@
 <?php
-// Funciones para responder en JSON con el código HTTP correcto.
 require_once __DIR__ . '/../config/config.php';
 
 ini_set('display_errors', SHOW_ERRORS ? '1' : '0');
 ini_set('log_errors', '1');
 ini_set('error_log', LOG_FILE);
 
+// todo se responde en JSON; nosniff para que el navegador no adivine el tipo
 header('Content-Type: application/json; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
@@ -34,7 +34,6 @@ function send_no_content()
     exit;
 }
 
-// Lee el cuerpo JSON que manda fetch() en POST y PUT
 function read_json_body()
 {
     $data = json_decode(file_get_contents('php://input'), true);
@@ -51,7 +50,6 @@ function get_method()
     return $_SERVER['REQUEST_METHOD'];
 }
 
-// Lee ?id= de la URL como entero, o null si no viene
 function get_id_param($name = 'id')
 {
     if (!isset($_GET[$name]) || $_GET[$name] === '') {
@@ -67,7 +65,7 @@ function get_id_param($name = 'id')
     return $id;
 }
 
-// Atrapa cualquier error no controlado: se registra en el log y el usuario ve un mensaje genérico
+// errores no controlados: al log, y al cliente solo un mensaje genérico
 set_exception_handler(function ($error) {
     error_log('[' . date('Y-m-d H:i:s') . '] ' . $error->getMessage() . ' en ' . $error->getFile() . ':' . $error->getLine());
     send_error('Ocurrió un problema en el servidor. Intenta más tarde.', 500);

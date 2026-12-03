@@ -23,6 +23,7 @@ function calculateAge(birthDate) {
   return Math.floor(years);
 }
 
+// escapa el texto antes de meterlo con innerHTML (evita XSS)
 function escapeHtml(text) {
   const element = document.createElement("div");
   element.textContent = text;
