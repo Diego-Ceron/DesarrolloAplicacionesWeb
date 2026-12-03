@@ -1,4 +1,6 @@
 <?php
+// API de archivos de pacientes
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 
@@ -32,6 +34,7 @@ switch (get_method()) {
         send_error('Método no permitido', 405);
 }
 
+// recepción/admin ven todo, el paciente lo suyo y el doctor solo sus pacientes
 function can_see_patient($user, $patientId)
 {
     if (in_array($user['role'], EDITOR_ROLES, true)) {
@@ -100,6 +103,7 @@ function download_file($user, $id)
     exit;
 }
 
+// valida tamaño, tipo MIME real y extensión, y lo guarda con un nombre aleatorio
 function upload_file($user)
 {
     $patientId = filter_var($_POST['patientId'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -120,9 +124,11 @@ function upload_file($user)
         send_error('No se pudo subir el archivo. Intenta de nuevo', 400);
     }
 
+    // basename por si mandan algo como ../../
     $originalName = basename(str_replace('\\', '/', $upload['name']));
     $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
 
+    // se revisa el tipo real, el que manda el navegador se puede falsificar
     $mimeType = mime_content_type($upload['tmp_name']);
 
     if (!isset(ALLOWED_FILE_TYPES[$mimeType]) || !in_array($extension, ALLOWED_FILE_TYPES[$mimeType], true)) {

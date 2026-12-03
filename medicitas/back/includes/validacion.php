@@ -1,7 +1,4 @@
 <?php
-// Validaciones que se repiten en varias APIs.
-// Nunca se confía en la validación de JavaScript: todo se vuelve a revisar del lado del servidor.
-
 function clean_text($value)
 {
     return trim(preg_replace('/\s+/u', ' ', (string) ($value ?? '')));
@@ -22,6 +19,7 @@ function is_valid_email($value)
     return filter_var($value, FILTER_VALIDATE_EMAIL) !== false && strlen($value) <= 100;
 }
 
+// valida que la fecha tenga formato AAAA-MM-DD y que exista en el calendario
 function is_valid_date($value)
 {
     $date = DateTime::createFromFormat('Y-m-d', (string) $value);
@@ -43,7 +41,6 @@ function calculate_age($birthDate)
     return (new DateTime($birthDate))->diff(new DateTime('today'))->y;
 }
 
-// Si hay errores responde 400 con la lista de campos
 function stop_if_errors($errors)
 {
     if (!empty($errors)) {

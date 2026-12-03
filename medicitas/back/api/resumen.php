@@ -1,6 +1,6 @@
 <?php
-// API del panel del administrador
-//   GET /api/resumen.php -> números del resumen y avisos
+// API con los números del panel del admin (solo rol admin)
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 

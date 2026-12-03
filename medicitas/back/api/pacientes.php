@@ -1,9 +1,12 @@
 <?php
+// API del catálogo de pacientes (CRUD)
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 require_once __DIR__ . '/../includes/validacion.php';
 
 const EDITOR_ROLES = ['admin', 'reception'];
+
 const SELECT_PATIENTS = 'SELECT p.*, (SELECT COUNT(*) FROM files f WHERE f.patient_id = p.id) AS files_count FROM patients p';
 
 $user = require_login();
@@ -46,6 +49,7 @@ function to_json($row)
     ];
 }
 
+// el doctor solo ve a sus pacientes y el paciente solo a sí mismo
 function list_patients($user)
 {
     $search = '%' . clean_text($_GET['q'] ?? '') . '%';
@@ -67,6 +71,7 @@ function list_patients($user)
     send_json(array_map('to_json', $rows));
 }
 
+// si no tiene permiso da 404 para no dar pistas de que existe
 function get_visible_patient($user, $id)
 {
     $row = fetch_one(SELECT_PATIENTS . ' WHERE p.id = ?', 'i', [$id]);
@@ -164,6 +169,7 @@ function update_patient($user, $id)
     send_json(to_json($row));
 }
 
+// no se borra si tiene citas pendientes; también borra sus archivos del disco
 function delete_patient($id)
 {
     if ($id === null) {
@@ -188,10 +194,12 @@ function delete_patient($id)
     $files = fetch_all('SELECT stored_name FROM files WHERE patient_id = ?', 'i', [$id]);
 
     $conn = get_connection();
+
+    // transacción para no dejar cosas a medias
     mysqli_begin_transaction($conn);
     try {
         execute('DELETE FROM appointments WHERE patient_id = ?', 'i', [$id]);
-        execute('DELETE FROM patients WHERE id = ?', 'i', [$id]); 
+        execute('DELETE FROM patients WHERE id = ?', 'i', [$id]);
         mysqli_commit($conn);
     } catch (Throwable $error) {
         mysqli_rollback($conn);

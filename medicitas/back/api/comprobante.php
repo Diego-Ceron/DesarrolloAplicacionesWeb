@@ -1,7 +1,6 @@
 <?php
-// API del comprobante de cita (Integrante 4)
-//   GET /api/comprobante.php?id=2 -> datos para imprimir el comprobante
-//   Usa la vista vw_appointments. El paciente solo ve sus propios comprobantes.
+// API con los datos del comprobante de una cita
+
 require_once __DIR__ . '/../includes/conexion.php';
 require_once __DIR__ . '/../includes/sesion.php';
 
