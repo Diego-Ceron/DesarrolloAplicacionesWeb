@@ -1,5 +1,5 @@
-
-(() => {
+// esperamos a que el bridge termine de cargar los datos
+window.MedicitasBridge.ready.then(() => {
 
     "use strict";
 
@@ -27,8 +27,6 @@
         String(d.id) === String(doctorId)
     );
 
-    // OBTENER NOMBRE DEL PACIENTE
-
     function patientName(id) {
 
         const patient = B.getPatients().find(p =>
@@ -44,8 +42,7 @@
             "Paciente";
     }
 
-    // PROTEGER CONTENIDO HTML
-
+    // escapa el texto antes de meterlo con innerHTML (evita XSS)
     function safe(value) {
 
         return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -57,8 +54,7 @@
         })[character]);
     }
 
-    // NORMALIZAR ESTADOS
-
+    // unifica los distintos nombres de estado en uno solo para compararlos
     function normalizeStatus(status) {
 
         const value = String(status || "pendiente")
@@ -89,8 +85,6 @@
         return states[value] || value;
     }
 
-    // VALIDAR ACCESO
-
     function checkAccess() {
 
         if (
@@ -118,8 +112,6 @@
 
         return true;
     }
-
-    // COMPROBAR DISPONIBILIDAD DEL DOCTOR
 
     function hasAvailability() {
 
@@ -150,8 +142,6 @@
         return false;
     }
 
-    // OBTENER CITAS PROPIAS
-
     function getDoctorAppointments() {
 
         return B.getAppointments().filter(c =>
@@ -161,8 +151,6 @@
 
         );
     }
-
-    // MOSTRAR AGENDA
 
     localStorage.setItem("medicitas-doctor-ultima-visita", today);
 
@@ -184,8 +172,6 @@
                 )
             );
 
-        // RESUMEN
-
         $("total-hoy").textContent = todayList.length;
 
         $("total-pendientes").textContent =
@@ -197,8 +183,6 @@
             todayList.filter(c =>
                 normalizeStatus(c.estado) === "atendida"
             ).length;
-
-        // AGENDA DEL DÍA
 
         $("agenda-hoy").innerHTML = todayList.length
 
@@ -281,8 +265,6 @@
                 </p>
             `;
 
-        // PRÓXIMAS CITAS
-
         $("agenda-proximas").innerHTML = future.map(c => {
 
             const status = normalizeStatus(c.estado);
@@ -317,13 +299,11 @@
 
         $("sin-proximas").hidden = future.length > 0;
 
-        // MARCAR CITA ATENDIDA
-
         $("agenda-hoy")
             .querySelectorAll("[data-done]")
             .forEach(button => {
 
-                button.addEventListener("click", () => {
+                button.addEventListener("click", async () => {
 
                     if (!B.can("citas.estado")) {
 
@@ -351,10 +331,14 @@
                         return;
                     }
 
-                    B.updateAppointment(
-                        button.dataset.done,
-                        { estado: "atendida" }
-                    );
+                    try {
+                        await B.updateAppointment(
+                            button.dataset.done,
+                            { estado: "atendida" }
+                        );
+                    } catch (error) {
+                        B.notify(error.message);
+                    }
 
                     render();
 
@@ -363,8 +347,6 @@
             });
 
     }
-
-    // INICIALIZACIÓN
 
     $("fecha-agenda").textContent =
         new Date().toLocaleDateString("es-MX", {
@@ -389,4 +371,4 @@
 
     render();
 
-})();
+});

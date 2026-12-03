@@ -1,47 +1,18 @@
-const DOCTORS_KEY = "medicitas-doctors";
-const AVAILABILITY_KEY = "medicitas-availability";
-const APPOINTMENTS_KEY = "medicitas-appointments";
-const SESSION_KEY = "medicitas-session";
-
+// días de la semana en el mismo orden que la base de datos (0 = lunes)
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const FIRST_HOUR = 8;
 const LAST_HOUR = 17;
 
-const INITIAL_DOCTORS = [
-  { id: 1, name: "Laura Méndez Ríos", license: "7845123", specialtyId: 1, phone: "5512345678" },
-  { id: 2, name: "Jorge Castillo Peña", license: "8523641", specialtyId: 2, phone: "5523456789" },
-  { id: 3, name: "Ana Sofía Herrera", license: "9632587", specialtyId: 3, phone: "5534567890" },
-  { id: 4, name: "Ricardo Pacheco Díaz", license: "7412589", specialtyId: 3, phone: "5545678901" },
-];
-
-const INITIAL_APPOINTMENTS = [
-  { id: 1, patientId: 1, doctorId: 1, doctor: "Dra. Laura Méndez", date: "2026-11-10 09:00", reason: "Revisión general", status: "attended" },
-  { id: 2, patientId: 1, doctorId: 1, doctor: "Dra. Laura Méndez", date: "2026-11-20 10:00", reason: "Resultados", status: "pending" },
-  { id: 3, patientId: 1, doctorId: 2, doctor: "Dr. Jorge Castillo", date: "2026-11-28 12:00", reason: "Dolor de espalda", status: "pending" },
-  { id: 4, patientId: 3, doctorId: 2, doctor: "Dr. Jorge Castillo", date: "2026-11-25 12:00", reason: "Presión alta", status: "pending" },
-];
-
-const session = JSON.parse(sessionStorage.getItem(SESSION_KEY)) || { role: "admin" };
-
-if (session.role !== "admin" && session.role !== "doctor") {
-  location.href = "login.html";
-}
-
-const isDoctor = session.role === "doctor";
+let session = null;
+let isDoctor = false;
+let currentSchedule = [];
 
 const form = document.getElementById("availability-form");
 const doctorSelect = document.getElementById("doctor-select");
 const scheduleBody = document.getElementById("schedule-body");
 const message = document.getElementById("availability-message");
 
-function loadList(key, initialList) {
-  return JSON.parse(localStorage.getItem(key)) || initialList;
-}
-
-function loadAvailability() {
-  return JSON.parse(localStorage.getItem(AVAILABILITY_KEY)) || {};
-}
-
+// escapa el texto antes de meterlo con innerHTML (evita XSS)
 function escapeHtml(text) {
   const element = document.createElement("div");
   element.textContent = text;
@@ -65,22 +36,19 @@ function getHourOptions() {
   return options;
 }
 
-function getDefaultSchedule() {
-  const schedule = [];
-
-  for (let i = 0; i < 7; i++) {
-    schedule.push({ works: i < 5, start: "09:00", end: "14:00" });
+async function loadSchedule() {
+  try {
+    const data = await Api.availability.get(Number(doctorSelect.value));
+    currentSchedule = data.schedule;
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
   }
-
-  return schedule;
-}
-
-function getDoctorSchedule(doctorId) {
-  return loadAvailability()[doctorId] || getDefaultSchedule();
+  renderSchedule();
 }
 
 function renderSchedule() {
-  const schedule = getDoctorSchedule(doctorSelect.value);
+  const schedule = currentSchedule;
   const hourOptions = getHourOptions();
 
   scheduleBody.innerHTML = "";
@@ -140,36 +108,13 @@ function findInvalidDay(schedule) {
   return "";
 }
 
-function countAppointmentsOutside(doctorId, schedule) {
-  const appointments = loadList(APPOINTMENTS_KEY, INITIAL_APPOINTMENTS);
-  let count = 0;
-
-  appointments.forEach((item) => {
-    if (item.doctorId !== doctorId || item.status !== "pending") {
-      return;
-    }
-
-    const [date, time] = item.date.split(" ");
-    const dayIndex = (new Date(`${date}T00:00:00`).getDay() + 6) % 7;
-    const day = schedule[dayIndex];
-
-    if (!day.works || time < day.start || time >= day.end) {
-      count++;
-    }
-  });
-
-  return count;
-}
-
-function fillDoctorSelect() {
-  const doctors = loadList(DOCTORS_KEY, INITIAL_DOCTORS);
-
+function fillDoctorSelect(doctors) {
   doctors.forEach((doctor) => {
     doctorSelect.innerHTML += `<option value="${doctor.id}">${escapeHtml(doctor.name)}</option>`;
   });
 
   if (isDoctor) {
-    doctorSelect.value = session.doctorId;
+    doctorSelect.value = session.user.doctorId;
     doctorSelect.disabled = true;
   }
 }
@@ -183,7 +128,7 @@ scheduleBody.addEventListener("change", (event) => {
 
 doctorSelect.addEventListener("change", () => {
   message.hidden = true;
-  renderSchedule();
+  loadSchedule();
 });
 
 document.getElementById("copy-button").addEventListener("click", () => {
@@ -202,7 +147,7 @@ document.getElementById("discard-button").addEventListener("click", () => {
   showMessage("Se descartaron los cambios.", false);
 });
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const doctorId = Number(doctorSelect.value);
@@ -214,29 +159,37 @@ form.addEventListener("submit", (event) => {
     return;
   }
 
-  const availability = loadAvailability();
-  availability[doctorId] = schedule;
-  localStorage.setItem(AVAILABILITY_KEY, JSON.stringify(availability));
+  let data;
+  try {
+    data = await Api.availability.save(doctorId, schedule);
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
+  }
 
-  const outside = countAppointmentsOutside(doctorId, schedule);
-  if (outside > 0) {
-    showMessage(`Horario guardado. Hay ${outside} cita(s) pendiente(s) fuera del nuevo horario.`, true);
+  currentSchedule = data.schedule;
+
+  if (data.appointmentsOutside > 0) {
+    showMessage(`Horario guardado. Hay ${data.appointmentsOutside} cita(s) pendiente(s) fuera del nuevo horario.`, true);
   } else {
     showMessage("Horario guardado.", false);
   }
 });
 
-document.getElementById("logout-button").addEventListener("click", () => {
-  sessionStorage.removeItem(SESSION_KEY);
-  location.href = "login.html";
-});
+async function start() {
+  session = await requireSession(["admin", "doctor"]);
+  isDoctor = session.user.role === "doctor";
 
-if (isDoctor) {
-  document.getElementById("user-role").textContent = "Doctor";
-  document.getElementById("panel-link").href = "doctor.html";
-} else {
-  document.getElementById("user-role").textContent = "Administrador";
+  let doctors = [];
+  try {
+    doctors = await Api.doctors.list();
+  } catch (error) {
+    showMessage(error.message, true);
+    return;
+  }
+
+  fillDoctorSelect(doctors);
+  loadSchedule();
 }
 
-fillDoctorSelect();
-renderSchedule();
+start();

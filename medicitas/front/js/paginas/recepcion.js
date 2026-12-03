@@ -1,5 +1,5 @@
-
-(() => {
+// esperamos a que el bridge termine de cargar los datos
+window.MedicitasBridge.ready.then(() => {
 
     "use strict";
 
@@ -18,8 +18,6 @@
     const today = B.dateLocal(new Date());
 
     const SEARCH_KEY = "medicitas-recepcion-busqueda";
-
-    // OBTENER NOMBRES
 
     function patientName(id) {
 
@@ -45,8 +43,7 @@
         return doctor?.nombre || doctor?.name || "Doctor";
     }
 
-    // PROTEGER CONTENIDO HTML
-
+    // escapa el texto antes de meterlo con innerHTML (evita XSS)
     function safe(value) {
 
         return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -58,8 +55,7 @@
         })[character]);
     }
 
-    // NORMALIZAR ESTADOS
-
+    // unifica los distintos nombres de estado en uno solo para compararlos
     function normalizeStatus(status) {
 
         const value = String(status || "pendiente")
@@ -90,8 +86,6 @@
         return states[value] || value;
     }
 
-    // VALIDAR PERMISOS
-
     function checkAccess() {
 
         const allowedRoles = [
@@ -117,8 +111,6 @@
         return true;
     }
 
-    // GUARDAR BÚSQUEDA
-
     function saveSearch() {
 
         localStorage.setItem(
@@ -133,8 +125,6 @@
             localStorage.getItem(SEARCH_KEY) || "";
     }
 
-    // OBTENER CITAS DEL DÍA
-
     function getTodayAppointments() {
 
         return B.getAppointments()
@@ -146,8 +136,6 @@
                 String(a.hora).localeCompare(String(b.hora))
             );
     }
-
-    // ACTUALIZAR CONTADORES
 
     function renderSummary() {
 
@@ -172,8 +160,7 @@
         $("total-faltaron").textContent = missed;
     }
 
-    // DETERMINAR SI YA PASÓ LA HORA DE LA CITA
-
+    // true si ya pasó la hora de la cita (para permitir marcar inasistencia)
     function appointmentTimePassed(cita) {
 
         const appointmentDate = new Date(
@@ -182,8 +169,6 @@
 
         return new Date() >= appointmentDate;
     }
-
-    // MOSTRAR TABLA
 
     function renderTable() {
 
@@ -285,17 +270,13 @@
         bindActions();
     }
 
-    // REGISTRAR ACCIONES
-
     function bindActions() {
-
-        // REGISTRAR LLEGADA
 
         $("tabla-recepcion")
             .querySelectorAll("[data-arrived]")
             .forEach(button => {
 
-                button.addEventListener("click", () => {
+                button.addEventListener("click", async () => {
 
                     if (!B.can("citas.estado")) {
 
@@ -304,23 +285,25 @@
                         return;
                     }
 
-                    B.updateAppointment(
-                        button.dataset.arrived,
-                        { estado: "asistio" }
-                    );
+                    try {
+                        await B.updateAppointment(
+                            button.dataset.arrived,
+                            { estado: "asistio" }
+                        );
+                    } catch (error) {
+                        B.notify(error.message);
+                    }
 
                     render();
                 });
 
             });
 
-        // REGISTRAR INASISTENCIA
-
         $("tabla-recepcion")
             .querySelectorAll("[data-missed]")
             .forEach(button => {
 
-                button.addEventListener("click", () => {
+                button.addEventListener("click", async () => {
 
                     if (!B.can("citas.estado")) {
 
@@ -348,10 +331,14 @@
 
                     if (!confirmacion) return;
 
-                    B.updateAppointment(
-                        button.dataset.missed,
-                        { estado: "no-asistio" }
-                    );
+                    try {
+                        await B.updateAppointment(
+                            button.dataset.missed,
+                            { estado: "no-asistio" }
+                        );
+                    } catch (error) {
+                        B.notify(error.message);
+                    }
 
                     render();
                 });
@@ -359,15 +346,11 @@
             });
     }
 
-    // ACTUALIZAR PANTALLA
-
     function render() {
 
         renderSummary();
         renderTable();
     }
-
-    // INICIALIZACIÓN
 
     $("fecha-hoy").textContent =
         new Date().toLocaleDateString("es-MX", {
@@ -392,4 +375,4 @@
 
     render();
 
-})();
+});

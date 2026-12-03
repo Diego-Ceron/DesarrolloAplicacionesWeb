@@ -1,3 +1,4 @@
+/* para que hidden sí oculte aunque el elemento tenga display */
 [hidden] {
   display: none !important;
 }
@@ -37,38 +38,6 @@
   padding: 2rem 0;
 }
 
-.receipt-card {
-  margin-bottom: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid rgb(128 128 128 / 30%);
-  border-radius: 0.75rem;
-}
-
-.receipt-card h2 {
-  margin-top: 0;
-}
-
-.receipt-field {
-  margin-bottom: 0.9rem;
-}
-
-.receipt-field label {
-  display: block;
-  font-weight: 700;
-}
-
-.receipt-field input,
-.receipt-field select,
-.receipt-field textarea {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid rgb(128 128 128 / 50%);
-  border-radius: 0.375rem;
-  background-color: transparent;
-  color: inherit;
-  font: inherit;
-}
-
 .receipt-actions {
   display: flex;
   flex-wrap: wrap;
@@ -94,11 +63,6 @@ button:disabled {
 .receipt-button-secondary {
   background-color: transparent;
   color: inherit;
-}
-
-.receipt-button-danger {
-  border-color: #c62828;
-  background-color: #c62828;
 }
 
 .receipt-message {

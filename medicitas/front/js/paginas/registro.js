@@ -18,6 +18,7 @@ function validateBirthDate() {
   return true;
 }
 
+// revisa que la confirmación coincida con la contraseña (setCustomValidity)
 function validatePasswordConfirmation() {
   const passwordsMatch = password.value === passwordConfirmation.value;
 

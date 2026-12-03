@@ -1,4 +1,5 @@
-(() => {
+// esperamos a que el bridge termine de cargar los datos
+window.MedicitasBridge.ready.then(() => {
     "use strict";
 
     const B = window.MedicitasBridge;
@@ -18,6 +19,7 @@
     const doctorName = id =>
         B.getDoctors().find(d => String(d.id) === String(id))?.nombre || "Doctor";
 
+    // escapa el texto antes de meterlo con innerHTML (evita XSS)
     const clean = value =>
         String(value ?? "").replace(/[&<>"']/g, c => ({
             "&": "&amp;",
@@ -29,8 +31,6 @@
 
     const role = B.getRole();
     const session = B.getSession();
-
-    // VALIDAR ACCESO
 
     function allowed() {
 
@@ -58,8 +58,6 @@
 
         return true;
     }
-
-    // CARGAR PACIENTES Y DOCTORES
 
     function fillSelects() {
 
@@ -117,8 +115,6 @@
         }
     }
 
-    // GENERAR HORARIOS
-
     function slotsFor(doctorId, date) {
 
         if (!doctorId || !date) {
@@ -166,7 +162,7 @@
         return [...new Set(slots)].sort();
     }
 
-    function renderSlots() {
+    async function renderSlots() {
 
         const doctorId = $("doctor").value;
         const date = $("fecha").value;
@@ -213,6 +209,28 @@
             )
             .map(c => c.hora);
 
+        // el paciente solo tiene sus citas cargadas, así que las horas ocupadas se piden al servidor (sp_doctor_busy_times)
+        const editing = B.getAppointments().find(c => String(c.id) === String(editingId));
+
+        try {
+            const result = await Api.slots(doctorId, date);
+
+            result.slots.forEach(slot => {
+                const own = editing && String(editing.doctorId) === String(doctorId) &&
+                    editing.fecha === date && editing.hora === slot.time;
+
+                if (!slot.free && !own) {
+                    occupied.push(slot.time);
+                }
+            });
+        } catch (error) {
+            // si falla se usan solo las citas que ya estaban cargadas
+        }
+
+        if (doctorId !== $("doctor").value || date !== $("fecha").value) {
+            return;
+        }
+
         container.innerHTML = slots.map(time => {
 
             const busy = occupied.includes(time);
@@ -247,8 +265,6 @@
 
         });
     }
-
-    // MOSTRAR CITAS
 
     function renderAppointments() {
 
@@ -361,8 +377,6 @@
             });
     }
 
-    // EDITAR CITA
-
     function editAppointment(id) {
 
         const cita = B.getAppointments().find(
@@ -379,9 +393,7 @@
 
         $("titulo-formulario").textContent = "Editar cita";
 
-        renderSlots();
-
-        setTimeout(() => {
+        renderSlots().then(() => {
 
             const button = [
                 ...$("cita-horas").querySelectorAll("button")
@@ -391,15 +403,13 @@
                 button.click();
             }
 
-        }, 0);
+        });
 
         window.scrollTo({
             top: 0,
             behavior: "smooth"
         });
     }
-
-    // CANCELAR CITA
 
     function openCancel(id) {
 
@@ -415,15 +425,19 @@
         $("modal-cancelar").classList.remove("abierto");
     }
 
-    $("confirmar-cancelacion").addEventListener("click", () => {
+    $("confirmar-cancelacion").addEventListener("click", async () => {
 
         if (cancelId !== null && B.can("citas.cancelar")) {
 
-            B.updateAppointment(cancelId, {
-                estado: "cancelada"
-            });
+            try {
+                await B.updateAppointment(cancelId, {
+                    estado: "cancelada"
+                });
 
-            B.notify("La cita fue cancelada correctamente.");
+                B.notify("La cita fue cancelada correctamente.");
+            } catch (error) {
+                B.notify(error.message);
+            }
 
             renderSlots();
             renderAppointments();
@@ -435,9 +449,7 @@
 
     $("cerrar-modal").addEventListener("click", closeCancel);
 
-    // GUARDAR CITA
-
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
 
         event.preventDefault();
 
@@ -501,30 +513,39 @@
             return;
         }
 
-        if (editingId) {
+        try {
 
-            B.updateAppointment(editingId, {
-                pacienteId: patientId,
-                doctorId,
-                fecha: date,
-                hora: time,
-                motivo: reason
-            });
+            if (editingId) {
 
-            B.notify("Cita actualizada correctamente.");
+                await B.updateAppointment(editingId, {
+                    pacienteId: patientId,
+                    doctorId,
+                    fecha: date,
+                    hora: time,
+                    motivo: reason
+                });
 
-        } else {
+                B.notify("Cita actualizada correctamente.");
 
-            B.saveAppointment({
-                pacienteId: patientId,
-                doctorId,
-                fecha: date,
-                hora: time,
-                motivo: reason,
-                estado: "pendiente"
-            });
+            } else {
 
-            B.notify("Cita registrada correctamente.");
+                await B.saveAppointment({
+                    pacienteId: patientId,
+                    doctorId,
+                    fecha: date,
+                    hora: time,
+                    motivo: reason,
+                    estado: "pendiente"
+                });
+
+                B.notify("Cita registrada correctamente.");
+            }
+
+        } catch (error) {
+
+            B.notify(error.message);
+
+            return;
         }
 
         form.reset();
@@ -540,8 +561,6 @@
         renderAppointments();
 
     });
-
-    // EVENTOS
 
     $("doctor").addEventListener("change", renderSlots);
 
@@ -575,8 +594,6 @@
 
     });
 
-    // INICIALIZACIÓN
-
     if (allowed()) {
 
         fillSelects();
@@ -589,4 +606,4 @@
 
     }
 
-})();
+});

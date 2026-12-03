@@ -1,6 +1,3 @@
-
-/* CONTENEDOR PRINCIPAL */
-
 .page {
     max-width: 1300px;
     margin: auto;
@@ -29,8 +26,6 @@
     gap: 10px;
     flex-wrap: wrap;
 }
-
-/* TARJETAS DE RESUMEN */
 
 .resumen {
     display: grid;
@@ -65,8 +60,6 @@
     background: #fff0f0;
 }
 
-/* PANEL */
-
 .panel {
     border: 1px solid #d9e1e5;
     border-radius: 14px;
@@ -85,8 +78,6 @@
     margin-bottom: 0;
 }
 
-/* BUSCADOR */
-
 .buscador {
     width: 100%;
     max-width: 380px;
@@ -97,8 +88,6 @@
     background: var(--background-color);
     color: var(--text-color);
 }
-
-/* TABLA */
 
 .tabla-wrap {
     overflow-x: auto;
@@ -121,8 +110,6 @@ th {
     background: #f2f6f7;
     color: #334a55;
 }
-
-/* BOTONES */
 
 .btn {
     display: inline-block;
@@ -155,8 +142,6 @@ th {
     opacity: 0.45;
     cursor: not-allowed;
 }
-
-/* ESTADOS DE LAS FILAS */
 
 tr.fila-llego {
     background: #effaf2;
@@ -192,6 +177,7 @@ tr.fila-falto {
 }
 
 .mensaje-vacio,
+
 .mensaje {
     padding: 15px;
     text-align: center;
@@ -204,8 +190,6 @@ tr.fila-falto {
     background: #fff5d9;
     color: #76551d;
 }
-
-/* RESPONSIVE */
 
 @media (max-width: 650px) {
 
@@ -234,8 +218,6 @@ tr.fila-falto {
         padding: 14px;
     }
 }
-
-/* IMPRESIÓN */
 
 @media print {
 

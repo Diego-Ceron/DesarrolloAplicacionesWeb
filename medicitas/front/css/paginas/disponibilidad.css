@@ -1,3 +1,4 @@
+/* para que hidden sí oculte aunque el elemento tenga display */
 [hidden] {
   display: none !important;
 }
@@ -94,11 +95,6 @@ button:disabled {
 .availability-button-secondary {
   background-color: transparent;
   color: inherit;
-}
-
-.availability-button-danger {
-  border-color: #c62828;
-  background-color: #c62828;
 }
 
 .availability-message {
