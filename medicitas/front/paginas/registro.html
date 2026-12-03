@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Crear cuenta | Medicitas</title>
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/compartido/base.css">
   <link rel="stylesheet" href="../css/paginas/login.css">
 </head>
@@ -50,7 +51,7 @@
             autocomplete="tel"
             inputmode="tel"
             minlength="10"
-            pattern="[0-9()+\s-]{10,}"
+            pattern="[0-9\s\-\(\)\+]{10,}"
             required
           >
         </div>
@@ -90,7 +91,7 @@
           >
         </div>
 
-        <p id="register-message" role="alert" hidden></p>
+        <p id="register-message" class="login-message" role="alert" hidden></p>
 
         <button type="submit">Crear cuenta</button>
       </form>
@@ -102,6 +103,8 @@
     </section>
   </main>
 
+  <script src="../js/compartido/tema.js" defer></script>
+  <script src="../js/compartido/api.js" defer></script>
   <script src="../js/paginas/registro.js" defer></script>
 </body>
 </html>

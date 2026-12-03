@@ -1,0 +1,7 @@
+# Archivos que suben los usuarios y registros de errores (no van al repositorio)
+archivos_subidos/*
+!archivos_subidos/.gitkeep
+!archivos_subidos/.htaccess
+logs/*
+!logs/.gitkeep
+!logs/.htaccess

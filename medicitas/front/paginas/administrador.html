@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Panel de administración de Medicitas">
   <title>Administración | Medicitas</title>
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/compartido/base.css">
   <link rel="stylesheet" href="../css/paginas/administrador.css">
 </head>
 <body>
   <header class="admin-header">
-    <a class="admin-header-brand" href="../index.html">Medicitas</a>
+    <a class="admin-header-brand" href="administrador.html">Medicitas</a>
 
     <div class="admin-header-user">
-      <span>Administrador</span>
+      <span id="user-role">Administrador</span>
       <button id="theme-button" type="button" aria-label="Cambiar tema">
         Cambiar tema
       </button>
@@ -26,9 +27,13 @@
       <nav>
         <ul>
           <li><a href="#resumen">Resumen</a></li>
-          <li><a href="#citas">Citas</a></li>
-          <li><a href="#usuarios">Usuarios</a></li>
-          <li><a href="#configuracion">Configuración</a></li>
+          <li><a href="citas.html">Citas</a></li>
+          <li><a href="recepcion.html">Recepción</a></li>
+          <li><a href="pacientes.html">Pacientes</a></li>
+          <li><a href="doctores.html">Doctores</a></li>
+          <li><a href="especialidades.html">Especialidades</a></li>
+          <li><a href="disponibilidad.html">Disponibilidad</a></li>
+          <li><a href="usuarios.html">Usuarios</a></li>
         </ul>
       </nav>
     </aside>
@@ -37,7 +42,10 @@
       <header class="admin-content-header">
         <h1>Panel de administración</h1>
         <p>Consulta y administra la información de Medicitas.</p>
+        <p id="last-access" class="admin-last-access" hidden></p>
       </header>
+
+      <p id="admin-message" class="admin-message" role="alert" hidden></p>
 
       <section id="resumen" aria-labelledby="summary-title">
         <h2 id="summary-title">Resumen</h2>
@@ -45,52 +53,58 @@
         <div class="admin-summary">
           <article class="admin-summary-card">
             <h3>Citas de hoy</h3>
-            <p>0</p>
-          </article>
-
-          <article class="admin-summary-card">
-            <h3>Usuarios registrados</h3>
-            <p>0</p>
+            <p id="total-today">0</p>
           </article>
 
           <article class="admin-summary-card">
             <h3>Citas pendientes</h3>
-            <p>0</p>
+            <p id="total-pending">0</p>
+          </article>
+
+          <article class="admin-summary-card">
+            <h3>Pacientes</h3>
+            <p id="total-patients">0</p>
+          </article>
+
+          <article class="admin-summary-card">
+            <h3>Doctores</h3>
+            <p id="total-doctors">0</p>
+          </article>
+
+          <article class="admin-summary-card">
+            <h3>Cuentas activas</h3>
+            <p id="total-users">0</p>
           </article>
         </div>
       </section>
 
+      <section id="avisos" aria-labelledby="warnings-title">
+        <h2 id="warnings-title">Avisos</h2>
+        <ul id="warnings-list" class="admin-warnings"></ul>
+      </section>
+
       <section id="citas" aria-labelledby="appointments-title">
-        <h2 id="appointments-title">Citas recientes</h2>
+        <h2 id="appointments-title">Próximas citas</h2>
 
         <div class="admin-table-container">
           <table>
-            <caption>Listado de citas recientes</caption>
+            <caption>Citas pendientes a partir de hoy</caption>
             <thead>
               <tr>
                 <th scope="col">Paciente</th>
+                <th scope="col">Doctor</th>
                 <th scope="col">Fecha</th>
                 <th scope="col">Hora</th>
                 <th scope="col">Estado</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody id="appointments-body">
               <tr>
-                <td colspan="4">No hay citas registradas.</td>
+                <td colspan="5">Cargando…</td>
               </tr>
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section id="usuarios" aria-labelledby="users-title">
-        <h2 id="users-title">Usuarios</h2>
-        <p>La gestión de usuarios estará disponible próximamente.</p>
-      </section>
-
-      <section id="configuracion" aria-labelledby="settings-title">
-        <h2 id="settings-title">Configuración</h2>
-        <p>Configura las opciones generales del sistema.</p>
       </section>
     </main>
   </div>
@@ -100,5 +114,7 @@
   </footer>
 
   <script src="../js/compartido/tema.js" defer></script>
+  <script src="../js/compartido/api.js" defer></script>
+  <script src="../js/paginas/administrador.js" defer></script>
 </body>
 </html>
